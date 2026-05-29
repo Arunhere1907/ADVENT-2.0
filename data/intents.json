@@ -1,0 +1,546 @@
+{
+  "intents": [
+    {
+      "tag": "open_app",
+      "patterns": [
+        "open chrome",
+        "open whatsapp",
+        "launch chrome",
+        "launch whatsapp",
+        "start spotify",
+        "run calculator",
+        "open vs code",
+        "open youtube",
+        "launch telegram",
+        "start chrome",
+        "run whatsapp"
+      ]
+    },
+    {
+      "tag": "send_message",
+      "patterns": [
+        "text alice hello",
+        "message bob good morning",
+        "text someone something",
+        "whatsapp mom hi",
+        "send message to dad",
+        "text charlie hey",
+        "message diana good evening",
+        "text eve hi",
+        "message frank hello",
+        "whatsapp dad hey"
+      ]
+    },
+    {
+      "tag": "greeting",
+      "patterns": [
+        "hello",
+        "hi",
+        "good morning",
+        "thanks",
+        "thank you",
+        "hey",
+        "good evening",
+        "hi there",
+        "hello advent",
+        "hey buddy",
+        "good afternoon",
+        "greetings"
+      ]
+    },
+    {
+      "tag": "volume_control",
+      "patterns": [
+        "volume up",
+        "mute",
+        "louder",
+        "volume down",
+        "set volume to 50",
+        "unmute",
+        "quieter",
+        "increase volume",
+        "decrease volume",
+        "turn up volume"
+      ]
+    },
+    {
+      "tag": "close_app",
+      "patterns": [
+        "close chrome",
+        "quit spotify",
+        "close whatsapp",
+        "exit chrome",
+        "close it",
+        "quit chrome",
+        "exit whatsapp",
+        "close spotify",
+        "quit whatsapp",
+        "exit spotify"
+      ]
+    },
+    {
+      "tag": "sleep_pc",
+      "patterns": [
+        "sleep my pc",
+        "sleep my laptop",
+        "put my computer to sleep",
+        "sleep my computer",
+        "put my laptop to sleep",
+        "sleep computer"
+      ]
+    },
+    {
+      "tag": "daily_report",
+      "patterns": [
+        "daily report",
+        "what did i do today",
+        "todays activity",
+        "show me todays report",
+        "my activity today",
+        "today report",
+        "what happened today"
+      ]
+    },
+    {
+      "tag": "motivational_quote",
+      "patterns": [
+        "motivate me",
+        "inspire me",
+        "give me motivation",
+        "motivational quote",
+        "need motivation",
+        "inspire",
+        "motivate"
+      ]
+    },
+    {
+      "tag": "search_and_play",
+      "patterns": [
+        "play lofi",
+        "search ncs on spotify",
+        "play music on youtube",
+        "search lofi on youtube",
+        "play it",
+        "play that",
+        "play lofi on youtube",
+        "search and play",
+        "play music",
+        "search music"
+      ]
+    },
+    {
+      "tag": "help",
+      "patterns": [
+        "help",
+        "what can you do",
+        "state your functions",
+        "list your features",
+        "show me commands",
+        "what are your capabilities",
+        "help me",
+        "show features"
+      ]
+    },
+    {
+      "tag": "shutdown_advent",
+      "patterns": [
+        "advent shutdown",
+        "quit advent",
+        "close advent",
+        "exit advent",
+        "shutdown advent",
+        "stop advent"
+      ]
+    },
+    {
+      "tag": "schedule_message",
+      "patterns": [
+        "schedule message to mom at 8 am",
+        "send message later",
+        "schedule text to alice",
+        "schedule message to alice at 7 pm",
+        "send message at 5 pm"
+      ]
+    },
+    {
+      "tag": "check_reply",
+      "patterns": [
+        "did alice reply",
+        "has charlie replied",
+        "any reply from mom",
+        "check replies",
+        "did anyone reply",
+        "check for replies"
+      ]
+    },
+    {
+      "tag": "weekly_report",
+      "patterns": [
+        "weekly report",
+        "this weeks activity",
+        "show me weekly report",
+        "weekly usage",
+        "this week report",
+        "week activity"
+      ]
+    },
+    {
+      "tag": "search_file",
+      "patterns": [
+        "search for file resume",
+        "find file called project",
+        "where is my document",
+        "locate file notes",
+        "find file",
+        "search file"
+      ]
+    },
+    {
+      "tag": "focus_mode",
+      "patterns": [
+        "focus mode on",
+        "enable focus mode",
+        "focus mode off",
+        "disable focus mode",
+        "start focus mode",
+        "stop focus mode"
+      ]
+    },
+    {
+      "tag": "change_skin",
+      "patterns": [
+        "change widget skin",
+        "change theme",
+        "switch skin",
+        "new skin",
+        "different theme",
+        "change appearance"
+      ]
+    },
+    {
+      "tag": "sarcasm_mode",
+      "patterns": [
+        "sarcasm mode on",
+        "be sarcastic",
+        "sarcasm mode off",
+        "stop being sarcastic",
+        "roast me",
+        "enable sarcasm"
+      ]
+    },
+    {
+      "tag": "screenshot",
+      "patterns": [
+        "take a screenshot",
+        "capture my screen",
+        "screenshot now",
+        "take screenshot",
+        "capture screen",
+        "snap screen"
+      ]
+    },
+    {
+      "tag": "record_screen",
+      "patterns": [
+        "record screen",
+        "start recording",
+        "record my screen",
+        "begin recording",
+        "start screen recording",
+        "record"
+      ]
+    },
+    {
+      "tag": "stop_recording",
+      "patterns": [
+        "stop recording",
+        "end recording",
+        "finish recording",
+        "stop screen recording",
+        "end screen recording"
+      ]
+    },
+    {
+      "tag": "set_timer",
+      "patterns": [
+        "set timer for 5 minutes",
+        "timer for 10 minutes",
+        "countdown 5 minutes",
+        "set a timer",
+        "start timer",
+        "create timer"
+      ]
+    },
+    {
+      "tag": "set_alarm",
+      "patterns": [
+        "set alarm for 7 am",
+        "alarm at 7:30",
+        "wake me up at 8",
+        "set alarm",
+        "create alarm",
+        "alarm for 9"
+      ]
+    },
+    {
+      "tag": "clipboard_paste",
+      "patterns": [
+        "paste what i copied",
+        "paste previous",
+        "paste from clipboard",
+        "clipboard history",
+        "paste last",
+        "paste earlier"
+      ]
+    },
+    {
+      "tag": "brightness_control",
+      "patterns": [
+        "brightness up",
+        "brightness down",
+        "set brightness to 70",
+        "dim screen",
+        "brighten screen",
+        "increase brightness"
+      ]
+    },
+    {
+      "tag": "shutdown_pc",
+      "patterns": [
+        "shutdown my laptop",
+        "shutdown my computer",
+        "turn off my pc",
+        "power off my laptop",
+        "shutdown computer",
+        "turn off laptop"
+      ]
+    },
+    {
+      "tag": "restart_pc",
+      "patterns": [
+        "restart my laptop",
+        "restart my computer",
+        "reboot my pc",
+        "reboot my laptop",
+        "restart computer",
+        "reboot computer"
+      ]
+    },
+    {
+      "tag": "save_contact",
+      "patterns": [
+        "save alice number 1234567890",
+        "add contact charlie",
+        "save number",
+        "save contact",
+        "remember number",
+        "add number"
+      ]
+    },
+    {
+      "tag": "correct_me",
+      "patterns": [
+        "that was wrong",
+        "incorrect",
+        "you misunderstood",
+        "wrong intent",
+        "correct that",
+        "that is wrong"
+      ]
+    },
+    {
+      "tag": "train_me",
+      "patterns": [
+        "learn this",
+        "teach you something",
+        "remember this command",
+        "train on this",
+        "learn command",
+        "teach this"
+      ]
+    },
+    {
+      "tag": "check_notifications",
+      "patterns": [
+        "check notifications",
+        "any notifications",
+        "what notifications",
+        "check messages",
+        "any messages",
+        "show notifications"
+      ]
+    },
+    {
+      "tag": "startup_toggle",
+      "patterns": [
+        "start with windows",
+        "run on startup",
+        "add to startup",
+        "boot with windows",
+        "enable startup",
+        "startup"
+      ]
+    },
+    {
+      "tag": "stop_listening",
+      "patterns": [
+        "go to sleep",
+        "bye advent",
+        "stop listening",
+        "goodbye advent",
+        "sleep now",
+        "bye"
+      ]
+    },
+    {
+      "tag": "file_manage",
+      "patterns": [
+        "organize my downloads",
+        "clean up my files",
+        "sort my files",
+        "organize desktop",
+        "clean downloads",
+        "sort downloads"
+      ]
+    },
+    {
+      "tag": "type_text",
+      "patterns": [
+        "type hello world",
+        "write something",
+        "type good morning",
+        "write hello",
+        "type text",
+        "write text"
+      ]
+    },
+    {
+      "tag": "unknown",
+      "patterns": [
+        "blah blah",
+        "random words",
+        "test test",
+        "nothing",
+        "gibberish",
+        "nonsense"
+      ]
+    },
+    {
+      "tag": "leetcode_stats",
+      "patterns": [
+        "my leetcode stats",
+        "leetcode statistics",
+        "how many problems solved",
+        "my leetcode progress",
+        "show my stats",
+        "leetcode profile",
+        "leetcode stats of bob",
+        "show stats of george",
+        "tell me about bob leetcode",
+        "check alice stats",
+        "bob leetcode stats",
+        "stats for george",
+        "tell me george leetcode",
+        "about bob leetcode",
+        "what are leetcode stats of bob",
+        "what is george leetcode stats"
+      ]
+    },
+    {
+      "tag": "leetcode_submissions",
+      "patterns": [
+        "recent submissions",
+        "my recent leetcode",
+        "last submissions",
+        "submission history",
+        "what did i solve recently"
+      ]
+    },
+    {
+      "tag": "leetcode_daily",
+      "patterns": [
+        "daily challenge",
+        "todays leetcode",
+        "daily problem",
+        "leetcode daily",
+        "todays challenge"
+      ]
+    },
+    {
+      "tag": "leetcode_recommend",
+      "patterns": [
+        "recommend problems",
+        "suggest leetcode problems",
+        "what should i solve",
+        "problem recommendations",
+        "next problem"
+      ]
+    },
+    {
+      "tag": "set_leetcode_username",
+      "patterns": [
+        "set leetcode username",
+        "connect leetcode account",
+        "my leetcode is",
+        "leetcode username",
+        "add leetcode account"
+      ]
+    },
+    {
+      "tag": "leetcode_compare",
+      "patterns": [
+        "compare bob and george",
+        "compare me with bob",
+        "leetcode stats of bob vs george",
+        "compare leetcode stats",
+        "who solved more problems",
+        "compare my stats with bob",
+        "compare bob vs george",
+        "stats comparison"
+      ]
+    },
+    {
+      "tag": "analyze_screen",
+      "patterns": [
+        "analyze my screen",
+        "what is on my screen",
+        "check my screen",
+        "look at my screen",
+        "see my screen",
+        "analyze screen and tell me",
+        "whats on screen"
+      ]
+    },
+    {
+      "tag": "explain_error",
+      "patterns": [
+        "explain this error",
+        "what is this error",
+        "debug this error",
+        "help with error",
+        "error on screen",
+        "diagnose error"
+      ]
+    },
+    {
+      "tag": "summarize_article",
+      "patterns": [
+        "summarize this article",
+        "summarize this page",
+        "tldr this",
+        "quick summary",
+        "summarize screen"
+      ]
+    },
+    {
+      "tag": "ui_guidance",
+      "patterns": [
+        "what should i click",
+        "how do i do this",
+        "guide me through",
+        "where do i click",
+        "help me navigate"
+      ]
+    }
+  ]
+}

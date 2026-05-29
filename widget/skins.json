@@ -1,0 +1,64 @@
+{
+  "skins": [
+    {
+      "name": "Arc Reactor Classic",
+      "id": "classic",
+      "colors": {
+        "primary": { "r": 0, "g": 150, "b": 255 },
+        "secondary": { "r": 0, "g": 200, "b": 255 },
+        "accent": { "r": 80, "g": 225, "b": 120 }
+      },
+      "style": "tech"
+    },
+    {
+      "name": "Crimson Core",
+      "id": "crimson",
+      "colors": {
+        "primary": { "r": 255, "g": 50, "b": 50 },
+        "secondary": { "r": 255, "g": 100, "b": 100 },
+        "accent": { "r": 255, "g": 150, "b": 0 }
+      },
+      "style": "aggressive"
+    },
+    {
+      "name": "Emerald Matrix",
+      "id": "emerald",
+      "colors": {
+        "primary": { "r": 0, "g": 255, "b": 100 },
+        "secondary": { "r": 50, "g": 255, "b": 150 },
+        "accent": { "r": 100, "g": 255, "b": 200 }
+      },
+      "style": "matrix"
+    },
+    {
+      "name": "Purple Haze",
+      "id": "purple",
+      "colors": {
+        "primary": { "r": 150, "g": 50, "b": 255 },
+        "secondary": { "r": 200, "g": 100, "b": 255 },
+        "accent": { "r": 255, "g": 150, "b": 255 }
+      },
+      "style": "mystical"
+    },
+    {
+      "name": "Golden Hour",
+      "id": "golden",
+      "colors": {
+        "primary": { "r": 255, "g": 200, "b": 0 },
+        "secondary": { "r": 255, "g": 220, "b": 100 },
+        "accent": { "r": 255, "g": 150, "b": 0 }
+      },
+      "style": "warm"
+    },
+    {
+      "name": "Stealth Mode",
+      "id": "stealth",
+      "colors": {
+        "primary": { "r": 100, "g": 100, "b": 100 },
+        "secondary": { "r": 150, "g": 150, "b": 150 },
+        "accent": { "r": 200, "g": 200, "b": 200 }
+      },
+      "style": "minimal"
+    }
+  ]
+}

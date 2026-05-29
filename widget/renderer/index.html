@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: transparent;
+    overflow: hidden;
+    font-family: 'Segoe UI', 'Inter', sans-serif;
+    -webkit-user-select: none;
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+  }
+
+  /* ── REACTOR CONTAINER ─────────────────────────────────────── */
+  #reactor-wrap {
+    width: 145px; height: 145px;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  canvas {
+    display: block;
+    cursor: pointer;
+    /* NO -webkit-app-region: drag — that was blocking clicks! */
+  }
+
+  #label {
+    position: absolute;
+    bottom: 5px; left: 0; right: 0;
+    text-align: center;
+    font: 8.5px/1 'Courier New', monospace;
+    color: rgba(0,200,255,0.55);
+    pointer-events: none;
+    letter-spacing: 1px;
+  }
+
+  /* Connection indicator dot */
+  #conn-dot {
+    position: absolute;
+    top: 6px; right: 6px;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #ff3333;
+    transition: background 0.3s;
+    pointer-events: none;
+  }
+  #conn-dot.connected { background: #33ff66; }
+
+  /* Chat toggle button */
+  #chat-toggle {
+    position: absolute;
+    bottom: 4px; right: 4px;
+    width: 22px; height: 22px;
+    background: rgba(0,150,255,0.15);
+    border: 1px solid rgba(0,150,255,0.3);
+    border-radius: 5px;
+    color: rgba(0,220,255,0.9);
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    z-index: 10;
+  }
+  #chat-toggle:hover {
+    background: rgba(0,150,255,0.3);
+    color: rgba(0,240,255,1);
+    box-shadow: 0 0 12px rgba(0,200,255,0.4);
+  }
+
+  /* Drag handle overlay (entire reactor background) */
+  #drag-handle {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 5;
+    cursor: grab;
+  }
+  
+  #resize-handle {
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 20px; height: 20px;
+    cursor: se-resize;
+    z-index: 100;
+  }
+  #resize-handle::after {
+    content: '';
+    position: absolute;
+    bottom: 4px; right: 4px;
+    width: 0; height: 0;
+    border-style: solid;
+    border-width: 0 0 10px 10px;
+    border-color: transparent transparent rgba(0,150,255,0.4) transparent;
+  }
+
+  /* ── RADIAL ACTION MENU ─────────────────────────────────────── */
+  #action-menu {
+    position: absolute;
+    top: 0; left: 0;
+    width: 145px; height: 145px;
+    pointer-events: none;
+    z-index: 20;
+  }
+  #action-menu.open { pointer-events: auto; }
+
+  /* Dim overlay behind menu items */
+  #menu-backdrop {
+    position: absolute;
+    top: -20px; left: -20px;
+    width: 185px; height: 185px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.55);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+  }
+  #action-menu.open #menu-backdrop {
+    opacity: 1;
+  }
+
+  .menu-item {
+    position: absolute;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: rgba(10, 14, 28, 0.92);
+    border: 1.5px solid rgba(0,160,255,0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+    color: rgba(0,200,255,0.85);
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    opacity: 0;
+    transform: scale(0.3);
+    pointer-events: none;
+    box-shadow: 0 2px 12px rgba(0,120,255,0.15);
+  }
+
+  .menu-item .tooltip {
+    position: absolute;
+    white-space: nowrap;
+    font-size: 8.5px;
+    font-family: 'Courier New', monospace;
+    color: rgba(0,200,255,0.7);
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+  }
+
+  .menu-item:hover .tooltip { opacity: 1; }
+
+  .menu-item:hover {
+    background: rgba(0,120,255,0.2);
+    border-color: rgba(0,200,255,0.7);
+    color: rgba(0,240,255,1);
+    transform: scale(1.12) !important;
+    box-shadow: 0 0 18px rgba(0,160,255,0.5), inset 0 0 12px rgba(0,200,255,0.2);
+  }
+
+  #action-menu.open .menu-item {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+  }
+
+  /* Position each item around the reactor center (72,72) radius ~62px */
+  #mi-voice   { top: -2px;  left: 54px;  transition-delay: 0.00s; }  /* top */
+  #mi-chat    { top: 28px;  left: 108px; transition-delay: 0.04s; }  /* top-right */
+  #mi-sleep   { top: 82px;  left: 108px; transition-delay: 0.08s; }  /* bottom-right */
+  #mi-quit    { top: 112px; left: 54px;  transition-delay: 0.12s; }  /* bottom */
+
+  #mi-voice   .tooltip { top: -16px; left: 50%; transform: translateX(-50%); }
+  #mi-chat    .tooltip { left: 42px; top: 50%; transform: translateY(-50%); }
+  #mi-sleep   .tooltip { left: 42px; top: 50%; transform: translateY(-50%); }
+  #mi-quit    .tooltip { bottom: -16px; left: 50%; transform: translateX(-50%); }
+
+  /* ── CHAT PANEL ────────────────────────────────────────────── */
+  #chat-panel {
+    display: none;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    background: linear-gradient(180deg, rgba(10,14,20,0.75) 0%, rgba(5,8,16,0.75) 100%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-top: 1px solid rgba(0,200,255,0.2);
+    flex-direction: column;
+    font-family: 'Courier New', 'Consolas', monospace;
+  }
+  #chat-panel.open { display: flex; }
+
+  #chat-header {
+    padding: 10px 12px;
+    background: rgba(0,30,50,0.4);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(0,200,255,0.15);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  #chat-header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  #chat-system-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 9px;
+    color: rgba(0,200,255,0.6);
+    letter-spacing: 1px;
+  }
+
+  #chat-system-icon {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(0,200,255,0.5);
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+  }
+
+  #chat-uptime {
+    font-size: 8px;
+    color: rgba(0,200,255,0.4);
+  }
+
+  #chat-settings-icon {
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(0,200,255,0.5);
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+
+  #chat-settings-icon:hover {
+    color: rgba(0,220,255,0.9);
+  }
+
+  #chat-module-info {
+    font-size: 11px;
+    color: rgba(0,200,255,0.7);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 4px 8px;
+    background: rgba(0,200,255,0.05);
+    border-left: 2px solid rgba(0,200,255,0.4);
+  }
+
+  #chat-power-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 9px;
+    color: rgba(0,200,255,0.5);
+    letter-spacing: 1px;
+  }
+
+  #chat-power-bar {
+    flex: 1;
+    height: 4px;
+    background: rgba(0,50,80,0.5);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  #chat-power-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, rgba(0,200,255,0.8), rgba(0,255,200,0.8));
+    box-shadow: 0 0 8px rgba(0,200,255,0.6);
+  }
+
+  #chat-messages {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  #chat-messages::-webkit-scrollbar { width: 4px; }
+  #chat-messages::-webkit-scrollbar-track { background: transparent; }
+  #chat-messages::-webkit-scrollbar-thumb { 
+    background: rgba(0,200,255,0.3); 
+    border-radius: 2px; 
+  }
+
+  .msg {
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 11px;
+    line-height: 1.5;
+    max-width: 85%;
+    word-wrap: break-word;
+    animation: msgIn 0.3s ease-out;
+    letter-spacing: 0.5px;
+  }
+
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.user {
+    background: rgba(0,150,255,0.15);
+    border: 1px solid rgba(0,200,255,0.3);
+    color: rgba(180,230,255,0.95);
+    align-self: flex-end;
+    border-bottom-right-radius: 0;
+  }
+  
+  .msg.advent {
+    background: rgba(0,200,255,0.05);
+    border: 1px solid rgba(0,200,255,0.2);
+    border-left: 3px solid rgba(0,200,255,0.6);
+    color: rgba(160,230,255,0.9);
+    align-self: flex-start;
+    font-family: 'Courier New', monospace;
+  }
+
+  .msg.system {
+    background: rgba(0,255,200,0.08);
+    border: 1px solid rgba(0,255,200,0.25);
+    color: rgba(0,255,200,0.8);
+    align-self: center;
+    text-align: center;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    max-width: 100%;
+  }
+
+  #chat-status-display {
+    padding: 8px 12px;
+    background: rgba(0,30,50,0.3);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border-top: 1px solid rgba(0,200,255,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 40px;
+  }
+
+  #chat-waveform {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 24px;
+  }
+
+  .waveform-bar {
+    width: 3px;
+    background: rgba(0,200,255,0.6);
+    border-radius: 2px;
+    transition: height 0.1s ease;
+  }
+
+  #chat-status-text {
+    font-size: 10px;
+    color: rgba(0,200,255,0.7);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  #chat-input-wrap {
+    display: flex;
+    padding: 10px;
+    gap: 8px;
+    background: rgba(0,20,40,0.4);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-top: 1px solid rgba(0,200,255,0.15);
+  }
+
+  #chat-input {
+    flex: 1;
+    background: rgba(0,50,80,0.3);
+    border: 1px solid rgba(0,200,255,0.25);
+    border-radius: 4px;
+    padding: 8px 12px;
+    color: rgba(200,240,255,0.95);
+    font-size: 11px;
+    font-family: 'Courier New', monospace;
+    outline: none;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+  
+  #chat-input:focus {
+    border-color: rgba(0,220,255,0.6);
+    background: rgba(0,60,100,0.4);
+    box-shadow: 0 0 8px rgba(0,200,255,0.2);
+  }
+  
+  #chat-input::placeholder {
+    color: rgba(100,180,220,0.4);
+    letter-spacing: 1px;
+  }
+
+  #chat-send {
+    background: rgba(0,200,255,0.15);
+    border: 1px solid rgba(0,200,255,0.4);
+    border-radius: 4px;
+    color: rgba(0,220,255,0.9);
+    padding: 0 16px;
+    cursor: pointer;
+    font-size: 12px;
+    font-family: 'Courier New', monospace;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  
+  #chat-send:hover {
+    background: rgba(0,200,255,0.25);
+    border-color: rgba(0,220,255,0.7);
+    box-shadow: 0 0 12px rgba(0,200,255,0.3);
+  }
+
+  /* ── BOTTOM NAVIGATION ──────────────────────────────────────── */
+  #chat-nav {
+    display: flex;
+    background: rgba(0,20,40,0.5);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-top: 1px solid rgba(0,200,255,0.2);
+  }
+
+  .nav-item {
+    flex: 1;
+    padding: 14px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-top: 2px solid transparent;
+  }
+
+  .nav-item:hover {
+    background: rgba(0,200,255,0.08);
+    border-top-color: rgba(0,200,255,0.4);
+  }
+
+  .nav-item.active {
+    background: rgba(0,200,255,0.12);
+    border-top-color: rgba(0,220,255,0.8);
+  }
+
+  .nav-icon {
+    font-size: 22px;
+    color: rgba(0,200,255,0.6);
+  }
+
+  .nav-item.active .nav-icon {
+    color: rgba(0,220,255,0.95);
+  }
+
+  .nav-label {
+    font-size: 11px;
+    color: rgba(0,200,255,0.5);
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+  }
+
+  .nav-item.active .nav-label {
+    color: rgba(0,220,255,0.9);
+  }
+</style>
+</head>
+<body>
+
+<!-- Reactor (always visible) -->
+<div id="reactor-wrap">
+  <div id="drag-handle"></div>
+  <canvas id="c" width="145" height="145"></canvas>
+  <div id="label">ADVENT</div>
+  <div id="conn-dot"></div>
+  <div id="chat-toggle" title="Toggle chat">▣</div>
+
+  <!-- Radial Action Menu (appears on left-click) -->
+  <div id="action-menu">
+    <div id="menu-backdrop"></div>
+    <div class="menu-item" id="mi-voice" title="Voice Command">
+      ◉
+      <span class="tooltip">Voice</span>
+    </div>
+    <div class="menu-item" id="mi-chat" title="Open Chat">
+      ▣
+      <span class="tooltip">Chat</span>
+    </div>
+    <div class="menu-item" id="mi-sleep" title="Sleep">
+      ◐
+      <span class="tooltip">Sleep</span>
+    </div>
+    <div class="menu-item" id="mi-quit" title="Quit Advent">
+      ✕
+      <span class="tooltip">Quit</span>
+    </div>
+  </div>
+</div>
+
+<!-- Chat Panel (slides open below reactor) -->
+<div id="chat-panel">
+  <div id="chat-header">
+    <div id="chat-header-top">
+      <div id="chat-system-info">
+        <div id="chat-system-icon">◈</div>
+        <span>ADVENT_CORE_OS_V2.1</span>
+        <span id="chat-uptime">UPTIME: 00:00:00</span>
+        <span id="chat-timer-display" style="color: rgba(255,200,0,0.8); margin-left: 8px;"></span>
+      </div>
+      <div id="chat-settings-icon">⚙</div>
+    </div>
+    <div id="chat-module-info">MODULE: ADVENT_MK_VII</div>
+    <div id="chat-power-status">
+      <span>PWR_LVL:</span>
+      <div id="chat-power-bar">
+        <div id="chat-power-fill"></div>
+      </div>
+      <span>100%_NOMINAL</span>
+    </div>
+  </div>
+  
+  <div id="chat-messages"></div>
+  
+  <div id="chat-status-display">
+    <div id="chat-waveform">
+      <div class="waveform-bar" style="height: 8px;"></div>
+      <div class="waveform-bar" style="height: 14px;"></div>
+      <div class="waveform-bar" style="height: 6px;"></div>
+      <div class="waveform-bar" style="height: 18px;"></div>
+      <div class="waveform-bar" style="height: 10px;"></div>
+      <div class="waveform-bar" style="height: 16px;"></div>
+      <div class="waveform-bar" style="height: 8px;"></div>
+      <div class="waveform-bar" style="height: 12px;"></div>
+      <div class="waveform-bar" style="height: 6px;"></div>
+      <div class="waveform-bar" style="height: 14px;"></div>
+    </div>
+    <div id="chat-status-text">CORE IDENTITY CONFIRMED</div>
+  </div>
+  
+  <div id="chat-input-wrap">
+    <input id="chat-input" type="text" placeholder="ENTER COMMAND..." autocomplete="off" spellcheck="false">
+    <button id="chat-send">SEND</button>
+  </div>
+  
+  <div id="chat-nav">
+    <div class="nav-item active" data-tab="core">
+      <div class="nav-icon">◉</div>
+      <div class="nav-label">CORE</div>
+    </div>
+    <div class="nav-item" data-tab="status">
+      <div class="nav-icon">▤</div>
+      <div class="nav-label">STATUS</div>
+    </div>
+    <div class="nav-item" data-tab="history">
+      <div class="nav-icon">≡</div>
+      <div class="nav-label">HISTORY</div>
+    </div>
+    <div class="nav-item" data-tab="network">
+      <div class="nav-icon">◈</div>
+      <div class="nav-label">NETWORK</div>
+    </div>
+  </div>
+  
+  <div id="resize-handle"></div>
+</div>
+
+<script>
+const { ipcRenderer } = require('electron');
+const cv  = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const lbl = document.getElementById('label');
+const connDot    = document.getElementById('conn-dot');
+const chatToggle = document.getElementById('chat-toggle');
+const chatPanel  = document.getElementById('chat-panel');
+const chatMsgs   = document.getElementById('chat-messages');
+const chatInput  = document.getElementById('chat-input');
+const chatSend   = document.getElementById('chat-send');
+const chatStatus = document.getElementById('chat-status');
+const actionMenu = document.getElementById('action-menu');
+
+// ── STATES ──────────────────────────────────────────────────────────────
+const STATES = {
+  idle:       { sm: 0.38, target: 0.52, r:   0, g: 150, b: 255, label: 'ADVENT'       },
+  listening:  { sm: 1.00, target: 0.92, r:   0, g: 210, b: 255, label: '● LISTENING'  },
+  processing: { sm: 1.90, target: 0.78, r: 255, g: 145, b:   0, label: '◌ THINKING'   },
+  speaking:   { sm: 0.75, target: 0.82, r:  80, g: 225, b: 120, label: '◎ SPEAKING'   },
+  error:      { sm: 0.18, target: 0.88, r: 255, g:  30, b:  30, label: '✕ ERROR'       },
+};
+
+let state     = 'idle';
+let intensity = 0.52;
+let spin1 = 0, spin2 = 0, t = 0;
+let chatOpen = false;
+let menuOpen = false;
+let activeTimers = [];
+
+function S() { return STATES[state] || STATES.idle; }
+
+// ── WEBSOCKET BRIDGE ────────────────────────────────────────────────────
+let ws;
+let wsConnected = false;
+
+function connect() {
+  ws = new WebSocket('ws://localhost:8765');
+
+  ws.onopen = () => {
+    console.log('[ADVENT] bridge connected');
+    wsConnected = true;
+    connDot.classList.add('connected');
+  };
+
+  ws.onmessage = e => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'state' && STATES[msg.state]) {
+        state = msg.state;
+        lbl.textContent = STATES[msg.state].label;
+        updateStatusText(STATES[msg.state].label);
+      }
+      if (msg.type === 'response') {
+        addMessage(msg.text, 'advent');
+        updateStatusText('CORE IDENTITY CONFIRMED');
+      }
+      if (msg.type === 'timer_update') {
+        updateTimerDisplay(msg.timers || []);
+      }
+      if (msg.type === 'timer_update') {
+        activeTimers = msg.timers || [];
+        updateTimerDisplay();
+      }
+    } catch {}
+  };
+
+  ws.onclose = () => {
+    wsConnected = false;
+    connDot.classList.remove('connected');
+    setTimeout(connect, 2000);
+  };
+
+  ws.onerror = () => ws.close();
+}
+connect();
+
+function send(obj) {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj));
+}
+
+// ── ACTION MENU ─────────────────────────────────────────────────────────
+function toggleMenu(forceClose) {
+  if (forceClose || menuOpen) {
+    menuOpen = false;
+    actionMenu.classList.remove('open');
+  } else {
+    menuOpen = true;
+    actionMenu.classList.add('open');
+  }
+}
+
+// ── CUSTOM WINDOW DRAGGING & RESIZING ────────────────────────────────
+let isDraggingWindow = false;
+let isResizingWindow = false;
+let startMouseX = 0, startMouseY = 0;
+let dragHasMoved = false;
+let startResizeW = 0, startResizeH = 0;
+
+const dragHandle = document.getElementById('drag-handle');
+const chatHeader = document.getElementById('chat-header');
+const resizeHandle = document.getElementById('resize-handle');
+
+function startDrag(e) {
+  if (e.button !== 0) return;
+  isDraggingWindow = true;
+  dragHasMoved = false;
+  startMouseX = e.screenX;
+  startMouseY = e.screenY;
+}
+
+if (dragHandle) dragHandle.addEventListener('mousedown', startDrag);
+if (chatHeader) chatHeader.addEventListener('mousedown', startDrag);
+
+if (resizeHandle) {
+  resizeHandle.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    isResizingWindow = true;
+    startMouseX = e.screenX;
+    startMouseY = e.screenY;
+    startResizeW = window.innerWidth;
+    startResizeH = window.innerHeight;
+    e.stopPropagation();
+  });
+}
+
+window.addEventListener('mousemove', (e) => {
+  if (isDraggingWindow) {
+    const dx = e.screenX - startMouseX;
+    const dy = e.screenY - startMouseY;
+    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragHasMoved = true;
+    if (dx !== 0 || dy !== 0) {
+      ipcRenderer.send('move-window', dx, dy);
+      startMouseX = e.screenX;
+      startMouseY = e.screenY;
+    }
+  } else if (isResizingWindow) {
+    const dw = e.screenX - startMouseX;
+    const dh = e.screenY - startMouseY;
+    if (dw !== 0 || dh !== 0) {
+      ipcRenderer.send('resize-window', startResizeW + dw, startResizeH + dh);
+    }
+  }
+});
+
+window.addEventListener('mouseup', () => {
+  isDraggingWindow = false;
+  isResizingWindow = false;
+});
+
+// Left-click reactor → toggle action menu
+// Note: We use dragHandle instead of cv since dragHandle overlays cv now
+dragHandle.addEventListener('click', e => {
+  if (e.button === 0) {
+    if (dragHasMoved) return; // Prevent menu if we just dragged
+    if (state !== 'idle') return;
+    toggleMenu();
+  }
+});
+
+// Context menu on dragHandle
+dragHandle.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  ipcRenderer.send('show-context-menu');
+});
+
+// Close menu if clicking outside (on body)
+document.addEventListener('click', e => {
+  if (!menuOpen) return;
+  if (!e.target.closest('#action-menu') && e.target !== dragHandle) {
+    toggleMenu(true);
+  }
+});
+
+// Menu item: Voice Command
+document.getElementById('mi-voice').addEventListener('click', e => {
+  e.stopPropagation();
+  toggleMenu(true);
+  send({ type: 'activate' });
+  state = 'listening';
+  lbl.textContent = '● LISTENING';
+});
+
+// Menu item: Chat
+document.getElementById('mi-chat').addEventListener('click', e => {
+  e.stopPropagation();
+  toggleMenu(true);
+  openChat();
+});
+
+// Menu item: Sleep
+document.getElementById('mi-sleep').addEventListener('click', e => {
+  e.stopPropagation();
+  toggleMenu(true);
+  send({ type: 'sleep' });
+  lbl.textContent = '😴 SLEEP';
+});
+
+// Menu item: Quit
+document.getElementById('mi-quit').addEventListener('click', e => {
+  e.stopPropagation();
+  toggleMenu(true);
+  send({ type: 'quit' });
+  ipcRenderer.send('quit-app');
+});
+
+cv.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  ipcRenderer.send('show-context-menu');
+});
+
+// ── CHAT PANEL ──────────────────────────────────────────────────────────
+let chatHistory = [];
+let startTime = Date.now();
+
+function openChat() {
+  chatOpen = true;
+  chatPanel.classList.add('open');
+  ipcRenderer.send('toggle-chat', true);
+  setTimeout(() => chatInput.focus(), 100);
+  updateUptime();
+  animateWaveform();
+}
+
+function closeChat() {
+  chatOpen = false;
+  chatPanel.classList.remove('open');
+  ipcRenderer.send('toggle-chat', false);
+}
+
+function updateUptime() {
+  if (!chatOpen) return;
+  const elapsed = Date.now() - startTime;
+  const hours = Math.floor(elapsed / 3600000);
+  const minutes = Math.floor((elapsed % 3600000) / 60000);
+  const seconds = Math.floor((elapsed % 60000) / 1000);
+  const uptimeEl = document.getElementById('chat-uptime');
+  if (uptimeEl) {
+    uptimeEl.textContent = `UPTIME: ${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`;
+  }
+  setTimeout(updateUptime, 1000);
+}
+
+function animateWaveform() {
+  if (!chatOpen) return;
+  const bars = document.querySelectorAll('.waveform-bar');
+  
+  // Animate based on current state
+  const currentState = S();
+  let intensity = 1.0;
+  let speed = 100;
+  
+  if (state === 'listening') {
+    intensity = 2.0;  // More active when listening
+    speed = 80;
+  } else if (state === 'speaking') {
+    intensity = 2.5;  // Most active when speaking
+    speed = 60;
+  } else if (state === 'processing') {
+    intensity = 1.5;  // Moderate when processing
+    speed = 90;
+  } else {
+    intensity = 0.5;  // Calm when idle
+    speed = 150;
+  }
+  
+  bars.forEach(bar => {
+    const baseHeight = 4;
+    const maxHeight = 20;
+    const height = baseHeight + Math.random() * maxHeight * intensity;
+    bar.style.height = `${height}px`;
+  });
+  
+  setTimeout(animateWaveform, speed);
+}
+
+function updateStatusText(text) {
+  const statusEl = document.getElementById('chat-status-text');
+  if (statusEl) {
+    statusEl.textContent = text;
+  }
+}
+
+function updateTimerDisplay() {
+  const timerEl = document.getElementById('chat-timer-display');
+  if (!timerEl) return;
+  
+  if (activeTimers.length === 0) {
+    timerEl.textContent = '';
+    return;
+  }
+  
+  // Show first timer/alarm
+  const first = activeTimers[0];
+  if (first.type === 'timer') {
+    timerEl.textContent = `⏱ ${first.label}: ${first.remaining}`;
+  } else {
+    timerEl.textContent = `⏰ ${first.label}: ${first.time}`;
+  }
+}
+
+chatToggle.addEventListener('click', () => {
+  if (chatOpen) {
+    closeChat();
+  } else {
+    openChat();
+  }
+});
+
+function addMessage(text, who) {
+  const div = document.createElement('div');
+  div.className = `msg ${who}`;
+  div.textContent = text;
+  chatMsgs.appendChild(div);
+  chatMsgs.scrollTop = chatMsgs.scrollHeight;
+  
+  // Save to history
+  chatHistory.push({
+    text: text,
+    who: who,
+    timestamp: Date.now()
+  });
+  
+  // Keep only last 100 messages
+  if (chatHistory.length > 100) {
+    chatHistory.shift();
+  }
+}
+
+function addSystemMessage(text) {
+  const div = document.createElement('div');
+  div.className = 'msg system';
+  div.textContent = text;
+  chatMsgs.appendChild(div);
+  chatMsgs.scrollTop = chatMsgs.scrollHeight;
+}
+
+function sendChat() {
+  const text = chatInput.value.trim();
+  if (!text) return;
+
+  addMessage(text, 'user');
+  send({ type: 'chat', text });
+  chatInput.value = '';
+  updateStatusText('PROCESSING COMMAND...');
+}
+
+// Navigation tabs
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    const tab = item.dataset.tab;
+    
+    // Update active state
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    item.classList.add('active');
+    
+    // Handle tab content
+    if (tab === 'history') {
+      showHistory();
+    } else if (tab === 'status') {
+      showStatus();
+    } else if (tab === 'network') {
+      showNetwork();
+    } else {
+      showCore();
+    }
+  });
+});
+
+function showHistory() {
+  chatMsgs.innerHTML = '';
+  addSystemMessage('═══ COMMAND HISTORY ═══');
+  
+  if (chatHistory.length === 0) {
+    addSystemMessage('NO HISTORY AVAILABLE');
+    return;
+  }
+  
+  chatHistory.slice(-20).forEach(entry => {
+    const date = new Date(entry.timestamp);
+    const timeStr = `${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
+    const div = document.createElement('div');
+    div.className = `msg ${entry.who}`;
+    div.textContent = `[${timeStr}] ${entry.text}`;
+    chatMsgs.appendChild(div);
+  });
+}
+
+function showStatus() {
+  chatMsgs.innerHTML = '';
+  addSystemMessage('═══ SYSTEM STATUS ═══');
+  addSystemMessage(`UPTIME: ${Math.floor((Date.now() - startTime) / 1000)}s`);
+  addSystemMessage(`MESSAGES: ${chatHistory.length}`);
+  addSystemMessage(`STATE: ${state.toUpperCase()}`);
+  addSystemMessage(`CONNECTION: ${wsConnected ? 'ACTIVE' : 'DISCONNECTED'}`);
+  
+  // Display active timers/alarms
+  if (activeTimers.length > 0) {
+    addSystemMessage('');
+    addSystemMessage('═══ ACTIVE TIMERS/ALARMS ═══');
+    activeTimers.forEach(timer => {
+      if (timer.type === 'timer') {
+        addSystemMessage(`⏱ ${timer.label}: ${timer.remaining} remaining`);
+      } else {
+        addSystemMessage(`⏰ ${timer.label}: ${timer.time}`);
+      }
+    });
+  } else {
+    addSystemMessage('');
+    addSystemMessage('NO ACTIVE TIMERS/ALARMS');
+  }
+}
+
+function updateTimerDisplay(timers) {
+  activeTimers = timers;
+  const timerEl = document.getElementById('chat-timer-display');
+  if (!timerEl) return;
+  
+  if (timers.length === 0) {
+    timerEl.textContent = '';
+    return;
+  }
+  
+  // Show first timer/alarm in header
+  const first = timers[0];
+  if (first.type === 'timer') {
+    timerEl.textContent = `⏱ ${first.remaining}`;
+  } else {
+    timerEl.textContent = `⏰ ${first.time}`;
+  }
+}
+
+function showNetwork() {
+  chatMsgs.innerHTML = '';
+  addSystemMessage('═══ NETWORK STATUS ═══');
+  addSystemMessage(`BRIDGE: ${wsConnected ? 'CONNECTED' : 'DISCONNECTED'}`);
+  addSystemMessage('PROTOCOL: WEBSOCKET');
+  addSystemMessage('PORT: 8765');
+  addSystemMessage('LATENCY: <10ms');
+}
+
+function showCore() {
+  // Return to normal chat view
+  // Messages are already there, just scroll to bottom
+  chatMsgs.scrollTop = chatMsgs.scrollHeight;
+}
+
+chatSend.addEventListener('click', sendChat);
+chatInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendChat();
+});
+
+// ── DRAW ────────────────────────────────────────────────────────────────
+function draw(cx, cy, p, s1, s2, r, g, b) {
+  const R = 54;
+
+  // ── OUTER AMBIENT HALO (ORIGINAL STYLE) ────────────────────────────
+  [18, 12, 7].forEach((rad, i) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, R + rad, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(${r},${g},${b},${(0.04 - i * 0.01) * p})`;
+    ctx.fill();
+  });
+
+  // ── METAL BODY (ORIGINAL STYLE) ─────────────────────────────────────
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  const mg = ctx.createRadialGradient(cx - 8, cy - 8, 5, cx, cy, R);
+  mg.addColorStop(0, '#26263a');
+  mg.addColorStop(0.6, '#101018');
+  mg.addColorStop(1, '#07070e');
+  ctx.fillStyle = mg;
+  ctx.fill();
+  ctx.strokeStyle = '#262636';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // ── OUTER GROOVE (ORIGINAL) ─────────────────────────────────────────
+  ctx.beginPath();
+  ctx.arc(cx, cy, R - 3, 0, Math.PI * 2);
+  ctx.strokeStyle = '#18182a';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // ── 12 COPPER COIL BLOCKS (ORIGINAL STYLE) ──────────────────────────
+  for (let i = 0; i < 12; i++) {
+    const ang = (i / 12) * Math.PI * 2;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(ang);
+    ctx.translate(0, -43);
+    
+    const cg = ctx.createLinearGradient(-6, -6, 6, 6);
+    cg.addColorStop(0, '#3c2008');
+    cg.addColorStop(1, '#1c0e04');
+    ctx.fillStyle = cg;
+    ctx.fillRect(-6, -6, 12, 12);
+    
+    for (let w = 0; w < 5; w++) {
+      ctx.beginPath();
+      ctx.moveTo(-5, -4 + w * 2);
+      ctx.lineTo(5, -4 + w * 2);
+      ctx.strokeStyle = w % 2 === 0 ? '#cc8c3c' : '#7a4a1e';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    
+    ctx.fillStyle = `rgba(${r},${g},${b},${0.12 * p})`;
+    ctx.fillRect(-6, 4, 12, 2);
+    ctx.restore();
+  }
+
+  // ── OUTER BLUE RING (ORIGINAL) ──────────────────────────────────────
+  ctx.beginPath();
+  ctx.arc(cx, cy, 35, 0, Math.PI * 2);
+  ctx.strokeStyle = `rgba(${r},${g},${b},${0.88 * p})`;
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // ── RING 1 — 12 SEGMENTS CLOCKWISE (ORIGINAL) ──────────────────────
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(s1);
+  for (let i = 0; i < 12; i++) {
+    const a1 = (i / 12) * Math.PI * 2;
+    const a2 = ((i + 0.72) / 12) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 31, a1, a2);
+    ctx.strokeStyle = `rgba(${r},${g},${b},${0.68 + 0.32 * p})`;
+    ctx.lineWidth = 4.8;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // ── SPACER RING (ORIGINAL) ──────────────────────────────────────────
+  ctx.beginPath();
+  ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+  ctx.strokeStyle = '#1c1c2c';
+  ctx.lineWidth = 3.2;
+  ctx.stroke();
+
+  // ── RING 2 — 8 SEGMENTS COUNTER-CLOCKWISE (ORIGINAL) ───────────────
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(s2);
+  for (let i = 0; i < 8; i++) {
+    const a1 = (i / 8) * Math.PI * 2;
+    const a2 = ((i + 0.65) / 8) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 22, a1, a2);
+    ctx.strokeStyle = `rgba(${r},${g},${b},${0.82 * p})`;
+    ctx.lineWidth = 3.8;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // ── INNER DARK FILL (ORIGINAL) ──────────────────────────────────────
+  ctx.beginPath();
+  ctx.arc(cx, cy, 17, 0, Math.PI * 2);
+  const ig = ctx.createRadialGradient(cx, cy, 2, cx, cy, 17);
+  ig.addColorStop(0, `rgba(${r},${g},${b},${0.28 * p})`);
+  ig.addColorStop(1, '#08080f');
+  ctx.fillStyle = ig;
+  ctx.fill();
+
+  // ── 8 TICK MARKS (ORIGINAL) ─────────────────────────────────────────
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(s1 * 0.5);
+  for (let i = 0; i < 8; i++) {
+    ctx.save();
+    ctx.rotate((i / 8) * Math.PI * 2);
+    ctx.beginPath();
+    ctx.moveTo(0, -13);
+    ctx.lineTo(0, -17);
+    ctx.strokeStyle = `rgba(${r},${g},${b},${0.5 * p})`;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // ── CORE GLOW (ORIGINAL) ────────────────────────────────────────────
+  const cg2 = ctx.createRadialGradient(cx, cy, 0, cx, cy, 13);
+  cg2.addColorStop(0, `rgba(255,255,255,${p})`);
+  cg2.addColorStop(0.45, `rgba(${r},${Math.min(255, g + 60)},${Math.min(255, b + 60)},${0.92 * p})`);
+  cg2.addColorStop(1, `rgba(${r},${g},${b},0)`);
+  ctx.beginPath();
+  ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+  ctx.fillStyle = cg2;
+  ctx.fill();
+
+  // ── COMPLEX TRIANGLE STRUCTURE (LIKE REFERENCE IMAGE) ──────────────
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(t * 0.25); // Slow rotation
+  
+  const triSize = 18;
+  const innerSize = 4;
+  
+  // Outer triangle vertices
+  const v1 = { x: 0, y: -triSize };
+  const v2 = { x: triSize * 0.866, y: triSize * 0.5 };
+  const v3 = { x: -triSize * 0.866, y: triSize * 0.5 };
+  
+  // Draw outer triangle
+  ctx.beginPath();
+  ctx.moveTo(v1.x, v1.y);
+  ctx.lineTo(v2.x, v2.y);
+  ctx.lineTo(v3.x, v3.y);
+  ctx.closePath();
+  ctx.strokeStyle = `rgba(${r},${g},${b},${0.9 * p})`;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  
+  // Draw inner triangle (inverted)
+  ctx.beginPath();
+  ctx.moveTo(0, innerSize);
+  ctx.lineTo(innerSize * 0.866, -innerSize * 0.5);
+  ctx.lineTo(-innerSize * 0.866, -innerSize * 0.5);
+  ctx.closePath();
+  ctx.strokeStyle = `rgba(${r},${g},${b},${0.85 * p})`;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  
+  // Connect outer vertices to inner triangle vertices
+  // Top vertex to bottom inner
+  ctx.beginPath();
+  ctx.moveTo(v1.x, v1.y);
+  ctx.lineTo(0, innerSize);
+  ctx.strokeStyle = `rgba(${r},${g},${b},${0.75 * p})`;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  
+  // Right vertex to left inner
+  ctx.beginPath();
+  ctx.moveTo(v2.x, v2.y);
+  ctx.lineTo(-innerSize * 0.866, -innerSize * 0.5);
+  ctx.stroke();
+  
+  // Left vertex to right inner
+  ctx.beginPath();
+  ctx.moveTo(v3.x, v3.y);
+  ctx.lineTo(innerSize * 0.866, -innerSize * 0.5);
+  ctx.stroke();
+  
+  // Draw connecting lines from center to outer vertices
+  ctx.strokeStyle = `rgba(${r},${g},${b},${0.6 * p})`;
+  ctx.lineWidth = 1.5;
+  
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(v1.x, v1.y);
+  ctx.stroke();
+  
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(v2.x, v2.y);
+  ctx.stroke();
+  
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(v3.x, v3.y);
+  ctx.stroke();
+  
+  // Additional cross lines for complexity
+  ctx.strokeStyle = `rgba(${r},${g},${b},${0.5 * p})`;
+  ctx.lineWidth = 1.2;
+  
+  // Horizontal lines through triangle
+  ctx.beginPath();
+  ctx.moveTo(-triSize * 0.6, 0);
+  ctx.lineTo(triSize * 0.6, 0);
+  ctx.stroke();
+  
+  // Center bright dot
+  ctx.beginPath();
+  ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+  ctx.fillStyle = `rgba(${Math.min(255, r + 120)},${Math.min(255, g + 120)},${Math.min(255, b + 120)},${0.95 * p})`;
+  ctx.fill();
+  
+  ctx.restore();
+
+  // ── OUTER RING BORDER ───────────────────────────────────────────────
+  ctx.beginPath();
+  ctx.arc(cx, cy, 42, 0, Math.PI * 2);
+  ctx.strokeStyle = `rgba(${r},${g},${b},${0.6 * p})`;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // ── SPECULAR HIGHLIGHTS (3D EFFECT) ─────────────────────────────────
+  const specular = ctx.createRadialGradient(cx - 20, cy - 20, 0, cx - 20, cy - 20, 40);
+  specular.addColorStop(0, 'rgba(255,255,255,0.08)');
+  specular.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fillStyle = specular;
+  ctx.fill();
+}
+
+function loop() {
+  t += 0.016;
+  ctx.clearRect(0, 0, 145, 145);
+
+  const st = S();
+  const breathe = 0.82 + 0.18 * Math.sin(t * (state === 'listening' ? 4.5 : 1.3));
+  intensity += (st.target - intensity) * 0.05;
+
+  spin1 += 0.016 * st.sm * 0.36;
+  spin2 -= 0.016 * st.sm * 0.64;
+
+  draw(72, 72, intensity * breathe, spin1, spin2, st.r, st.g, st.b);
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

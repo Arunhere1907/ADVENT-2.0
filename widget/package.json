@@ -1,0 +1,12 @@
+{
+  "name": "advent-widget",
+  "version": "1.0.0",
+  "description": "ADVENT Arc Reactor Floating Widget",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^28.0.0"
+  }
+}
